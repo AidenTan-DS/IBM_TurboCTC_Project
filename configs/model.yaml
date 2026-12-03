@@ -1,0 +1,4 @@
+model_id: ibm-granite/granite-speech-5.0-470m-turboctc
+revision: 91dcb0605daf65f88dbb04fef015c423241d941d
+pinned_on: 2026-11-24
+note: multilingual release; weights uploaded 2026-10-21

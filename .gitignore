@@ -1,0 +1,16 @@
+# Environment
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Large data (re-create with the scripts; see README)
+data/
+outputs/
+
+# Local backups
+*_backup_*.py
+results/*_backup_*/
+
+# Secrets (never commit tokens)
+.env
+*.token

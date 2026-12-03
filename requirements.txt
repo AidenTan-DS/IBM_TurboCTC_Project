@@ -1,0 +1,16 @@
+# Core packages. Install PyTorch first for your platform (see README), then:
+#   uv pip install -r requirements.txt
+# Exact versions used for the baseline are in requirements-lock.txt.
+transformers>=5.16
+huggingface_hub
+datasets
+accelerate
+soundfile
+librosa
+numpy
+pandas
+pyyaml
+requests
+jiwer>=4
+matplotlib
+ipykernel
