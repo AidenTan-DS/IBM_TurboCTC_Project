@@ -71,7 +71,7 @@ nvidia-smi
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source ~/.bashrc
-git clone <repo-url> ~/IBM_Capstone
+git clone https://github.com/AidenTan-DS/IBM_TurboCTC_Project.git ~/IBM_Capstone
 cd ~/IBM_Capstone
 ```
 
@@ -100,7 +100,7 @@ Close and reopen PowerShell.
 **B2. Clone and create the environment**
 
 ```powershell
-git clone <repo-url> IBM_Capstone
+git clone https://github.com/AidenTan-DS/IBM_TurboCTC_Project.git IBM_Capstone
 cd IBM_Capstone
 uv venv --python 3.12
 ```
@@ -143,7 +143,7 @@ Close and reopen Terminal.
 **C2. Clone and create the environment**
 
 ```bash
-git clone <repo-url> ~/IBM_Capstone
+git clone https://github.com/AidenTan-DS/IBM_TurboCTC_Project.git ~/IBM_Capstone
 cd ~/IBM_Capstone
 uv venv --python 3.12
 uv pip install torch
