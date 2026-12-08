@@ -87,3 +87,46 @@ Solid lines with round markers are this repo; dashed lines with square
 markers are published. Line widths step down so overlapping series stay
 visible (MUSAN music and MUSAN noise are identical at 5 dB), and every
 line is labelled directly.
+
+# Acoustic confidence against error rate
+
+![Confidence against WER](confidence_vs_wer.png)
+
+Regenerate with:
+
+```bash
+uv run python scripts/plot_confidence.py
+```
+
+No model run is needed. `run_baseline.py` already saves, for every clip,
+the model's confidence (`conf`: the average top probability over the
+frames that are not blank) and its word errors. The script reads those
+per-clip files in `results/baseline/` and writes
+`confidence_vs_wer.png` and `confidence_summary.csv` to this folder.
+
+- **Left: mean confidence per noise type, clean to −5 dB.** Does the
+  model notice that the audio is getting worse?
+- **Right: WER of clips grouped by their confidence** (10 equal-sized
+  groups over all clips, one line per noise level). When the model is
+  less sure, is it more often wrong?
+
+`confidence_summary.csv` has, per condition, the WER, the mean and
+median confidence, and the Spearman correlation between a clip's
+confidence and its WER (−1 means lower confidence always goes with more
+errors; 0 means no relation).
+
+## Findings
+
+- Confidence does fall with noise, in the same order as WER: babble
+  drops from 0.96 (clean) to about 0.65 at −5 dB, music and white noise
+  to about 0.85, MUSAN noise only to 0.92.
+- Low confidence goes with high error. Over all 10,500 clips the
+  Spearman correlation is −0.72; within one condition it ranges from
+  −0.38 (clean) to −0.82 (white noise, −5 dB). The least confident tenth
+  of clips at −5 dB has WER above 80%, the most confident tenth about 5%.
+- So the model is not blindly overconfident: its confidence is a usable
+  warning signal, and a confidence threshold could decide when to bring
+  in a language model or another system. It is still high in absolute
+  terms (the median clip stays above 0.9 for every noise type down to
+  5 dB), so a threshold would need to be set from data like this, not at
+  an intuitive value like 0.5.
