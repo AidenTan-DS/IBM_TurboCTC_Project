@@ -1,0 +1,26 @@
+[project]
+name = "ibm-turboctc-project"
+version = "0.1.0"
+description = "Noise robustness of Granite Speech TurboCTC"
+requires-python = ">=3.12"
+dependencies = [
+    "torch",
+    "torchaudio",
+    "transformers>=5.16",
+    "huggingface_hub",
+    "datasets",
+    "accelerate",
+    "soundfile",
+    "librosa",
+    "numpy",
+    "pandas",
+    "pyyaml",
+    "requests",
+    "jiwer>=4",
+    "matplotlib",
+    "ipykernel",
+]
+
+[tool.uv]
+# A collection of scripts, not an installable package.
+package = false
