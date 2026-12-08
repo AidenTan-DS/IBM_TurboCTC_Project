@@ -1406,8 +1406,8 @@ Eval:                 S    S    S    S                          D    D    D   D 
 
 id: (POD1000000046_S0000668)
 Scores: (#C #S #D #I) 2 0 2 0
-REF:  AND ¢95 okay SO
-HYP:  *** ¢95 okay **
+REF:  AND Â¢95 okay SO
+HYP:  *** Â¢95 okay **
 Eval: D            D 
 
 id: (POD1000000046_S0000688)
