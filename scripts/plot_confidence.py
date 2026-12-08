@@ -57,8 +57,11 @@ COLORS = {
 }
 KIND_ORDER = ["music", "noise", "white", "babble_en", "babble"]
 
-# Sequential blues for the SNR lines, light (clean) to dark (-5 dB).
-SNR_COLORS = ["#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"]
+# SNR lines, quiet to loud: grey for clean, then gold, orange, magenta
+# and dark purple, so hue and lightness both change with the noise
+# level. Each line also has its own marker shape.
+SNR_COLORS = ["#8c8c8c", "#e0a800", "#ef6c2f", "#c2185b", "#4a148c"]
+SNR_MARKERS = ["o", "s", "^", "D", "v"]
 
 TEXT = "#191919"
 MUTED = "#666666"
@@ -193,11 +196,11 @@ def draw_wer_by_conf(ax, utts):
         wer = 100 * grouped["errors"].sum() / grouped["n_ref"].sum()
         keep = grouped.size() >= 20      # skip bins with very few clips
         ax.plot(mid[keep], wer[keep], color=SNR_COLORS[x], linewidth=2,
-                marker="o", markersize=5, markeredgecolor="white",
+                marker=SNR_MARKERS[x], markersize=6, markeredgecolor="white",
                 markeredgewidth=1, label=label)
     ax.legend(title="noise level", fontsize=8, title_fontsize=8,
               frameon=False, loc="upper right")
-    style_axes(ax, "2. Less confident clips have more errors?",
+    style_axes(ax, "2. When the model is less sure, is it more often wrong?",
                "utterance confidence (decile bins)", "WER (%) in bin")
 
 
