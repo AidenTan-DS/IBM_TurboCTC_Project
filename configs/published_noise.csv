@@ -1,0 +1,15 @@
+model,snr_db,wer,test_set,noise,source
+Parakeet-TDT-0.6B-v3,100,1.92,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Parakeet-TDT-0.6B-v3,50,1.92,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Parakeet-TDT-0.6B-v3,25,1.96,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Parakeet-TDT-0.6B-v3,10,2.15,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Parakeet-TDT-0.6B-v3,5,2.62,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Parakeet-TDT-0.6B-v3,0,4.82,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Parakeet-TDT-0.6B-v3,-5,12.21,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Canary-1B-v2,100,2.18,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Canary-1B-v2,50,2.16,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Canary-1B-v2,25,2.01,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Canary-1B-v2,10,2.29,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Canary-1B-v2,5,2.80,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Canary-1B-v2,0,5.08,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
+Canary-1B-v2,-5,19.38,LibriSpeech-clean,MUSAN music+noise,arXiv:2509.14128 Table 6
