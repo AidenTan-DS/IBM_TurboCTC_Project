@@ -4,7 +4,7 @@ Input:
     - results/baseline/summary.csv   one row per condition (run_baseline.py)
     - configs/published_noise.csv    NVIDIA arXiv:2509.14128 Table 6
 
-Output (in results/noise_curves/):
+Output (in results/baseline_plots/):
     - noise_curves.png   two panels: absolute WER, and WER relative to clean
     - noise_curves.csv   the plotted points, long format
 
@@ -33,7 +33,7 @@ import matplotlib.pyplot as plt  # noqa: E402  (must follow use())
 # ---- Settings ----
 SUMMARY = Path("results/baseline/summary.csv")
 PUBLISHED = Path("configs/published_noise.csv")
-OUT_DIR = Path("results/noise_curves")
+OUT_DIR = Path("results/baseline_plots")
 
 # X positions, left to right: quiet to loud. Published SNR 100 dB is
 # flat against 50 dB, so it shares the "clean" slot.
