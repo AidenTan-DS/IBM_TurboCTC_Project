@@ -42,6 +42,8 @@ Put `uv run` in front of a command to run it inside the environment:
 uv run python scripts/smoke_test.py
 ```
 
+On a machine without an NVIDIA GPU, use `scripts/smoke_test_cpu.py` instead. `smoke_test.py` prints the transcript and then stops at its speed test, which needs a GPU.
+
 Or activate the environment once per terminal, after which plain
 `python` works:
 
