@@ -1,0 +1,85 @@
+# Noise robustness: WER against SNR
+
+![WER against SNR](noise_curves.png)
+
+Regenerate with:
+
+```bash
+.venv/bin/python scripts/plot_noise_curves.py
+```
+
+## What is plotted
+
+| Series | Model | Test set | Source |
+|---|---|---|---|
+| 5 solid lines | `granite-speech-5.0-470m-turboctc`, greedy | GigaSpeech, 500 utts | `results/baseline/summary.csv` |
+| 2 dashed lines | Parakeet-TDT-0.6B-v3, Canary-1B-v2 | LibriSpeech-clean + MUSAN music/noise | arXiv:2509.14128 Table 6, via `configs/published_noise.csv` |
+
+**The two groups are on different test sets.** GigaSpeech is in-the-wild
+podcast and YouTube audio (~9.6% clean); LibriSpeech-clean is studio
+audiobook audio (~2% clean). The vertical gap in the left panel is mostly
+corpus difficulty, not robustness. Compare the *shapes*, and use the right
+panel for anything cross-model.
+
+- **Left — absolute WER.** What each system actually scores.
+- **Right — WER ÷ that series' own clean WER.** Removes the corpus
+  difference. 1.0 means no degradation; 2.0 means twice the errors.
+
+Published SNR 100 dB shares the "clean" tick: it is flat against 50 dB
+(1.92 vs 1.92 for Parakeet), so it is effectively a clean reading.
+
+## The numbers
+
+TurboCTC 5.0, GigaSpeech (clean = 9.60):
+
+| Condition | 10 dB | 5 dB | 0 dB | −5 dB |
+|---|---|---|---|---|
+| MUSAN music | 9.97 | 10.77 | 13.92 | 27.80 |
+| MUSAN noise | 10.03 | 10.77 | 12.20 | 16.64 |
+| White noise | 11.09 | 12.94 | 16.90 | 27.72 |
+| Babble, English | 11.22 | 15.13 | 31.99 | 77.23 |
+| Babble, multilingual | 11.59 | 16.30 | 35.18 | 79.62 |
+
+Published, LibriSpeech-clean + MUSAN music/noise:
+
+| Model | 100 | 50 | 25 | 10 | 5 | 0 | −5 |
+|---|---|---|---|---|---|---|---|
+| Parakeet-TDT-0.6B-v3 | 1.92 | 1.92 | 1.96 | 2.15 | 2.62 | 4.82 | 12.21 |
+| Canary-1B-v2 | 2.18 | 2.16 | 2.01 | 2.29 | 2.80 | 5.08 | 19.38 |
+
+Every plotted point is also in `noise_curves.csv`, with its ratio to clean.
+
+## 0 dB and −5 dB
+
+The published curves are flat from 100 dB down to 10 dB and only break at
+0 and −5 dB. TurboCTC shows the same cliff, and for babble it is much
+steeper: 16.3 → 35.2 → 79.6, about 8× clean at −5 dB. MUSAN noise stays
+mild (1.7× clean at −5 dB); music and white noise land near 2.9×.
+
+The 0 and −5 dB rows were run with the unchanged scripts:
+
+```bash
+.venv/bin/python scripts/make_noisy.py --kinds noise music babble babble_en white --snrs 0 -5
+.venv/bin/python scripts/run_baseline.py --conds noise_0dB noise_-5dB music_0dB music_-5dB babble_0dB babble_-5dB babble_en_0dB babble_en_-5dB white_0dB white_-5dB
+```
+
+They were decoded on a CPU in float32, not on the GPU in bfloat16 (a
+small wrapper outside the repo loaded the model in float32 and then ran
+the unchanged `run_baseline.py`). On 20 clean clips both gave word-for-word identical transcripts to the GPU
+`clean.csv`, so WER is comparable; RTF and peak memory are not (their
+rows in `summary.csv` say `device = cpu`). `run_baseline.py` rewrites
+`summary.csv` with only the conditions it ran, so the 10 new rows were
+appended to the existing 11.
+
+## Figure conventions
+
+- Solid + round markers: this repo. Dashed + square markers: published.
+  Identity is never carried by colour alone.
+- Line widths step down along the draw order, so series that land on the
+  same values stay visible — MUSAN music and MUSAN noise are within 0.06
+  WER of each other at 10 dB and identical at 5 dB, and music would
+  otherwise be hidden underneath.
+- Palette checked for colour-vision deficiency on the adjacent pairs
+  (worst CVD ΔE 11.8, worst normal-vision ΔE 20.5). Four hues fall below
+  3:1 contrast on white, so every line is directly labelled and the table
+  above repeats the values.

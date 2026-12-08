@@ -1,0 +1,40 @@
+series,snr,wer,relative
+"TurboCTC 5.0 -- babble, multilingual",clean (100 dB),9.6018,1.0
+"TurboCTC 5.0 -- babble, multilingual",10 dB,11.5881,1.2069
+"TurboCTC 5.0 -- babble, multilingual",5 dB,16.3042,1.698
+"TurboCTC 5.0 -- babble, multilingual",0 dB,35.1784,3.6637
+"TurboCTC 5.0 -- babble, multilingual",-5 dB,79.6197,8.2922
+"TurboCTC 5.0 -- babble, English",clean (100 dB),9.6018,1.0
+"TurboCTC 5.0 -- babble, English",10 dB,11.2209,1.1686
+"TurboCTC 5.0 -- babble, English",5 dB,15.1276,1.5755
+"TurboCTC 5.0 -- babble, English",0 dB,31.9872,3.3314
+"TurboCTC 5.0 -- babble, English",-5 dB,77.2287,8.0431
+TurboCTC 5.0 -- MUSAN music,clean (100 dB),9.6018,1.0
+TurboCTC 5.0 -- MUSAN music,10 dB,9.9689,1.0382
+TurboCTC 5.0 -- MUSAN music,5 dB,10.7691,1.1216
+TurboCTC 5.0 -- MUSAN music,0 dB,13.9226,1.45
+TurboCTC 5.0 -- MUSAN music,-5 dB,27.7982,2.8951
+TurboCTC 5.0 -- MUSAN noise,clean (100 dB),9.6018,1.0
+TurboCTC 5.0 -- MUSAN noise,10 dB,10.0348,1.0451
+TurboCTC 5.0 -- MUSAN noise,5 dB,10.7691,1.1216
+TurboCTC 5.0 -- MUSAN noise,0 dB,12.1999,1.2706
+TurboCTC 5.0 -- MUSAN noise,-5 dB,16.6431,1.7333
+TurboCTC 5.0 -- white noise,clean (100 dB),9.6018,1.0
+TurboCTC 5.0 -- white noise,10 dB,11.0891,1.1549
+TurboCTC 5.0 -- white noise,5 dB,12.9436,1.348
+TurboCTC 5.0 -- white noise,0 dB,16.8973,1.7598
+TurboCTC 5.0 -- white noise,-5 dB,27.7229,2.8873
+Parakeet-TDT-0.6B-v3,clean (100 dB),1.92,1.0
+Parakeet-TDT-0.6B-v3,50 dB,1.92,1.0
+Parakeet-TDT-0.6B-v3,25 dB,1.96,1.0208
+Parakeet-TDT-0.6B-v3,10 dB,2.15,1.1198
+Parakeet-TDT-0.6B-v3,5 dB,2.62,1.3646
+Parakeet-TDT-0.6B-v3,0 dB,4.82,2.5104
+Parakeet-TDT-0.6B-v3,-5 dB,12.21,6.3594
+Canary-1B-v2,clean (100 dB),2.18,1.0
+Canary-1B-v2,50 dB,2.16,0.9908
+Canary-1B-v2,25 dB,2.01,0.922
+Canary-1B-v2,10 dB,2.29,1.0505
+Canary-1B-v2,5 dB,2.8,1.2844
+Canary-1B-v2,0 dB,5.08,2.3303
+Canary-1B-v2,-5 dB,19.38,8.8899
