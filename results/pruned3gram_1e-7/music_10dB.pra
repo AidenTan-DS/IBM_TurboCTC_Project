@@ -1,0 +1,122 @@
+LM: 3-gram.pruned.1e-7   Condition: music_10dB   WER greedy: 7.88%   WER lm: 8.56%   (20 utterances)
+
+id: (POD1000000005_S0000009)
+Scores: (#C #S #D #I) 30 0 0 0
+REF:  working all kinds of jobs he delivered laundry sold cars finally he landed a gig working in the city is korean american apparel industry which locals call the jobber market
+HYP:  working all kinds of jobs he delivered laundry sold cars finally he landed a gig working in the city is korean american apparel industry which locals call the jobber market
+Eval:                                                                                                                                                                             
+
+id: (POD1000000005_S0000014)
+Scores: (#C #S #D #I) 13 0 0 0
+REF:  his uncle is advice paid off kim worked for a decade selling fabric
+HYP:  his uncle is advice paid off kim worked for a decade selling fabric
+Eval:                                                                    
+
+id: (POD1000000005_S0000024)
+Scores: (#C #S #D #I) 30 1 1 0
+REF:  in the early days of TRES    BIEN when kim and his wife were still chasing their american dream they got an order from a small clothing boutique run by another korean couple
+HYP:  in the early days of TRIBUNE **** when kim and his wife were still chasing their american dream they got an order from a small clothing boutique run by another korean couple
+Eval:                      S       D                                                                                                                                               
+
+id: (POD1000000005_S0000054)
+Scores: (#C #S #D #I) 20 2 0 0
+REF:  BUT  the brand is unbridled expansion mom and pop management approach and weak e commerce GAME  set it up to fall hard
+HYP:  WITH the brand is unbridled expansion mom and pop management approach and weak e commerce GAMES set it up to fall hard
+Eval: S                                                                                         S                           
+
+id: (POD1000000005_S0000077)
+Scores: (#C #S #D #I) 5 1 0 1
+REF:  this neighborhood though is a **** HOMEBASE
+HYP:  this neighborhood though is a HOME BASE    
+Eval:                               I    S       
+
+id: (POD1000000005_S0000087)
+Scores: (#C #S #D #I) 19 1 0 0
+REF:  thanks to some hustling by a few local korean businessmen koreatown got its own official blue neighborhood SIGNS   in 1980
+HYP:  thanks to some hustling by a few local korean businessmen koreatown got its own official blue neighborhood SCIENCE in 1980
+Eval:                                                                                                            S              
+
+id: (POD1000000005_S0000091)
+Scores: (#C #S #D #I) 16 1 1 0
+REF:  they came in search of the same thing our pal DAE JAE kim was after the american dream
+HYP:  they came in search of the same thing our pal DJ  *** kim was after the american dream
+Eval:                                               S   D                                   
+
+id: (POD1000000005_S0000118)
+Scores: (#C #S #D #I) 13 0 3 0
+REF:  but the people come from THE brazil they started THE MAKING manufacturing their own brand apparel
+HYP:  but the people come from *** brazil they started *** ****** manufacturing their own brand apparel
+Eval:                          D                       D   D                                           
+
+id: (POD1000000005_S0000132)
+Scores: (#C #S #D #I) 7 1 0 0
+REF:  we pop inside and it looks pretty CLASSY 
+HYP:  we pop inside and it looks pretty CLASSIC
+Eval:                                   S      
+
+id: (POD1000000005_S0000139)
+Scores: (#C #S #D #I) 6 0 0 0
+REF:  can not stop will not stop
+HYP:  can not stop will not stop
+Eval:                           
+
+id: (YOU1000000001_S0000017)
+Scores: (#C #S #D #I) 13 0 2 0
+REF:  WANT TO make sure i got nothing going on on the other side of me
+HYP:  **** ** make sure i got nothing going on on the other side of me
+Eval: D    D                                                          
+
+id: (YOU1000000003_S0000100)
+Scores: (#C #S #D #I) 17 1 0 0
+REF:  and a common function that does this is called the sigmoid function also known as THE logistic curve
+HYP:  and a common function that does this is called the sigmoid function also known as A   logistic curve
+Eval:                                                                                   S                 
+
+id: (YOU1000000005_S0000006)
+Scores: (#C #S #D #I) 27 0 0 0
+REF:  well there is actually a free tool that you can use to do it i am going to show you how to do it all right now
+HYP:  well there is actually a free tool that you can use to do it i am going to show you how to do it all right now
+Eval:                                                                                                               
+
+id: (YOU1000000007_S0000035)
+Scores: (#C #S #D #I) 31 2 1 3
+REF:  A new landing page inside the arsenal system which i will show you how to do here in just * 2nd literally TAKE  3 clicks to get * complete ****** SOLELY campaign set up for your business
+HYP:  * new landing page inside the arsenal system which i will show you how to do here in just A 2nd literally TAKES 3 clicks to get A complete SELLER LEAD   campaign set up for your business
+Eval: D                                                                                         I               S                     I          I      S                                       
+
+id: (YOU1000000010_S0000049)
+Scores: (#C #S #D #I) 31 1 2 0
+REF:  so you can upload your email address list into this area as well and if we just click on that now you can see that it is looking for a C   S V file
+HYP:  so you can upload your email address list into this area as well and if we just click on that now you can see that it is looking for a CSV * * file
+Eval:                                                                                                                                        S   D D     
+
+id: (YOU1000000019_S0000018)
+Scores: (#C #S #D #I) 31 3 2 0
+REF:  but if you use that TURN      STYLE with a VALK  it just locks up completely so i have had to work on adjusting my TURN      STYLE to be a bit slower a little bit more precise
+HYP:  but if you use that TURNSTILE ***** with a VAULT it just locks up completely so i have had to work on adjusting my TURNSTILE ***** to be a bit slower a little bit more precise
+Eval:                     S         D            S                                                                       S         D                                                 
+
+id: (YOU1000000019_S0000025)
+Scores: (#C #S #D #I) 29 1 1 0
+REF:  and i actually found my fingers getting caught on the layers sometimes especially doing M   TURNS i just noticed that to happen it is not that big of a deal though
+HYP:  and i actually found my fingers getting caught on the layers sometimes especially doing MTS ***** i just noticed that to happen it is not that big of a deal though
+Eval:                                                                                         S   D                                                                      
+
+id: (YOU1000000021_S0000033)
+Scores: (#C #S #D #I) 31 2 0 0
+REF:  summoning bahamut to distract and settle down a frustrated zack both genesis and ANGEAL choose to turn their back on shinra while asking how long ZACK   himself can stand living on that side
+HYP:  summoning bahamut to distract and settle down a frustrated zack both genesis and ANGIL  choose to turn their back on shinra while asking how long ZAKACK himself can stand living on that side
+Eval:                                                                                  S                                                                S                                           
+
+id: (YOU1000000021_S0000041)
+Scores: (#C #S #D #I) 21 2 0 0
+REF:  CASSINI encounters genesis himself but is soon overwhelmed and zack rescues her and weathers his punishing assault in a one on one DUAL
+HYP:  CISNE   encounters genesis himself but is soon overwhelmed and zack rescues her and weathers his punishing assault in a one on one DUEL
+Eval: S                                                                                                                                  S   
+
+id: (YOU1000000021_S0000049)
+Scores: (#C #S #D #I) 20 2 0 0
+REF:  at one time the small wound SEPHIROTH dealt was not healing for some reason and the doctor treating him was doctor HOLLANDER
+HYP:  at one time the small wound SEPROOTH  dealt was not healing for some reason and the doctor treating him was doctor HOLLINGER
+Eval:                             S                                                                                      S        
+
