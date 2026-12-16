@@ -14,3 +14,4 @@ requests
 jiwer>=4
 matplotlib
 ipykernel
+torchaudio
