@@ -23,6 +23,13 @@ Usage (from the project root):
     .venv/bin/python scripts/run_baseline.py                          # clean + all noisy conditions
     .venv/bin/python scripts/run_baseline.py --conds clean babble_5dB  # selected conditions
     .venv/bin/python scripts/run_baseline.py --limit 10               # quick test: 10 per source
+    .venv/bin/python scripts/run_baseline.py --out results/baseline_v2           # original model
+    .venv/bin/python scripts/run_baseline.py --ckpt data/finetune/top4/best.pt \\
+        --out results/finetune_top4                                   # fine-tuned model (finetune.py)
+
+Note (2026-12-14): decoding now passes group_tokens=False to tokenizer.decode. Before, the
+tokenizer merged repeated tokens a second time after our own CTC collapse, so a real
+repeated word ("on on") became "on". Results written before this fix used the old decoding.
 """
 import argparse
 import sys
@@ -50,7 +57,10 @@ N_WARMUP = 5
 ap = argparse.ArgumentParser()
 ap.add_argument("--conds", nargs="+", default=None, help="default: clean + every folder in data/noisy")
 ap.add_argument("--limit", type=int, default=None, help="only the first N utterances per source")
+ap.add_argument("--out", default=str(OUT_DIR), help="output folder (default results/baseline)")
+ap.add_argument("--ckpt", default=None, help="fine-tuned weights (best.pt from finetune.py)")
 args = ap.parse_args()
+OUT_DIR = Path(args.out)
 
 conds = args.conds or ["clean"] + sorted(p.name for p in NOISY_DIR.iterdir() if p.is_dir())
 
@@ -58,6 +68,11 @@ conds = args.conds or ["clean"] + sorted(p.name for p in NOISY_DIR.iterdir() if 
 cfg = yaml.safe_load(open("configs/model.yaml"))
 processor = AutoProcessor.from_pretrained(cfg["model_id"], revision=cfg["revision"])
 model = AutoModelForCTC.from_pretrained(cfg["model_id"], revision=cfg["revision"], device_map="auto").eval()
+if args.ckpt:                               # fine-tuned layers or LoRA adapters from finetune.py
+    sys.path.append(str(Path(__file__).resolve().parent))
+    from finetune import load_finetuned
+    load_finetuned(model, args.ckpt).eval()
+    print(f"loaded fine-tuned weights from {args.ckpt}")
 SR = processor.feature_extractor.sampling_rate
 CUDA = torch.cuda.is_available()            # CPU also works (slower; RTF not comparable)
 
@@ -89,7 +104,8 @@ def transcribe(audio):
     best_p, ids = probs.max(-1)
     ids = ids.tolist()
     collapsed = [t for i, t in enumerate(ids) if t != BLANK_ID and (i == 0 or t != ids[i - 1])]
-    text = processor.tokenizer.decode(collapsed, skip_special_tokens=True)
+    # group_tokens=False: repeats are already collapsed above; the default would merge "on on" -> "on"
+    text = processor.tokenizer.decode(collapsed, skip_special_tokens=True, group_tokens=False)
     nonblank = torch.tensor(ids) != BLANK_ID
     conf = best_p[nonblank].mean().item() if nonblank.any() else float("nan")
     return text, conf, elapsed

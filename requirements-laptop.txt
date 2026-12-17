@@ -1,0 +1,15 @@
+# Light environment for a laptop without an NVIDIA GPU (e.g. a Mac): LM decoding and analysis
+# on the log-prob cache (data/cache/, made by scripts/cache_logprobs.py). No PyTorch needed.
+#   uv venv --python 3.12
+#   uv pip install -r requirements-laptop.txt
+# transformers is only used for the text normalizer and the tokenizer (it works without torch).
+numpy
+pandas
+pyyaml
+jiwer>=4
+transformers>=5.16
+huggingface_hub
+pyctcdecode
+kenlm
+matplotlib
+ipykernel

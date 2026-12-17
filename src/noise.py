@@ -8,10 +8,14 @@ Noise kinds:
     babble_en  same as babble, but English talkers only (musan/speech/us-gov + English librivox)
     white      Gaussian white noise, generated (no files)
 
-Train/test separation: each MUSAN source's files are split once, with a fixed seed, into a
-"test" pool and a "train" pool. Evaluation uses only the test pool, so no noise
-recording used for testing is ever used for fine-tuning. babble_en uses the English
-files of the babble pools, so it keeps the same split.
+Train/dev/test separation: each MUSAN source's files are split once, with a fixed seed, into a
+"test" pool (50%) and the rest; the rest is split again into "train" (80% of it) and "dev"
+(20% of it). Evaluation uses only the test pool, so no noise recording used for testing is
+ever used for fine-tuning or tuning. The dev pool is for the dev set (tuning LM weights,
+choosing checkpoints), so dev noise is also never seen in training. babble_en uses the
+English files of the babble pools, so it keeps the same split.
+(Added 2026-12-17: the test pool is unchanged by the dev split, so data/noisy/ and
+results/baseline/ stay valid. Before that date "train" meant the whole non-test half.)
 
 Reproducibility: the noise chosen for an utterance depends only on (segment_id, kind, seed),
 not on processing order. The same noise segment is used at every SNR; only its level changes.
@@ -35,6 +39,7 @@ MUSAN_DIR = Path(__file__).resolve().parents[1] / "data" / "musan"
 SR = 16000                   # required sample rate (Hz) for speech and noise
 SEED = 42
 TEST_FRACTION = 0.5          # share of each source's files reserved for testing
+DEV_FRACTION = 0.2           # share of the non-test files reserved for the dev set
 N_BABBLE = 6                 # talkers per babble mixture
 MIN_RMS = 1e-4               # reject near-silent noise crops
 
@@ -64,18 +69,23 @@ def _english_speech() -> set:
 
 
 def noise_files(kind: str, split: str = "test") -> list:
-    """Files of one noise source ("noise" / "music" / "babble" / "babble_en") in the "test" or "train" pool."""
+    """Files of one noise source ("noise" / "music" / "babble" / "babble_en") in the
+    "test", "train" or "dev" pool."""
+    assert split in ("test", "train", "dev"), f"unknown split {split!r}"
     if (kind, split) not in _pools:
         if kind == "babble_en":                           # English subset of the babble pools
             english = _english_speech()
-            for s in ("test", "train"):
+            for s in ("test", "train", "dev"):
                 _pools[("babble_en", s)] = [f for f in noise_files("babble", s) if f.stem in english]
         else:
             files = sorted((MUSAN_DIR / _SOURCE_DIRS[kind]).rglob("*.wav"))
             order = np.random.default_rng(SEED).permutation(len(files))
             n_test = int(len(files) * TEST_FRACTION)
-            _pools[(kind, "test")] = [files[i] for i in order[:n_test]]
-            _pools[(kind, "train")] = [files[i] for i in order[n_test:]]
+            rest = order[n_test:]                         # non-test half, in the same fixed order
+            n_dev = int(len(rest) * DEV_FRACTION)
+            _pools[(kind, "test")] = [files[i] for i in order[:n_test]]   # unchanged by the dev split
+            _pools[(kind, "train")] = [files[i] for i in rest[:len(rest) - n_dev]]
+            _pools[(kind, "dev")] = [files[i] for i in rest[len(rest) - n_dev:]]
     return _pools[(kind, split)]
 
 
