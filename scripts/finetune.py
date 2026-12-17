@@ -103,7 +103,32 @@ def parse_args():
     ap.add_argument("--snr-min", type=float, default=0.0)
     ap.add_argument("--snr-max", type=float, default=15.0)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--precision", choices=["auto", "bf16", "fp16"], default="auto",
+                    help="auto: bf16 on GPUs that support it (RTX 30xx+, A100, L4), "
+                         "fp16 on older ones (T4, P100: Colab / Kaggle free tier)")
     return ap.parse_args()
+
+
+# ---------------------------------------------------------------- precision
+# bf16: weights stored in bf16, autocast bf16 (the setting of all desktop runs so far).
+# fp16: for GPUs without bf16 (T4, P100). Weights stay in fp32 (fp16 weights/activations can
+#       overflow), autocast runs the matmuls in fp16, and a GradScaler multiplies the loss so that
+#       small gradients do not underflow to 0 in fp16. Results should be close to bf16, not identical.
+AMP_DTYPE = torch.bfloat16          # set by set_precision(); used by load_model, greedy and training
+
+
+def bf16_supported():
+    """True on GPUs with native bf16 (compute capability >= 8.0: RTX 30xx/40xx, A100, L4, H100)."""
+    return torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8
+
+
+def set_precision(choice="auto"):
+    """Pick bf16 or fp16 for this run ('auto' = bf16 if the GPU supports it); returns the dtype."""
+    global AMP_DTYPE
+    if choice == "auto":
+        choice = "bf16" if bf16_supported() else "fp16"
+    AMP_DTYPE = torch.bfloat16 if choice == "bf16" else torch.float16
+    return AMP_DTYPE
 
 
 def to_model_style(text: str) -> str:
@@ -118,13 +143,15 @@ def to_model_style(text: str) -> str:
 
 # ---------------------------------------------------------------- model helpers
 def load_model(cfg, n_layers=None, train_mid=False, device="cuda"):
-    """Load Granite in bf16; if n_layers is given, train only the top n conformer layers (kept in fp32).
+    """Load Granite (bf16 weights, or fp32 weights in fp16 mode; see set_precision);
+    if n_layers is given, train only the top n conformer layers (kept in fp32).
 
     encoder.out / encoder.out_mid are the MID-layer self-conditioning CTC head (applied after
     layer num_layers/2), not the final output (that is ctc_head). They are trained only with train_mid.
     """
+    weight_dtype = torch.bfloat16 if AMP_DTYPE == torch.bfloat16 else torch.float32
     model = AutoModelForCTC.from_pretrained(cfg["model_id"], revision=cfg["revision"],
-                                            dtype=torch.bfloat16).to(device)
+                                            dtype=weight_dtype).to(device)
     if n_layers is not None:
         n_total = len(model.encoder.layers)
         top = list(range(n_total - n_layers, n_total))
@@ -218,7 +245,7 @@ def greedy(model, processor, audio):
     """Greedy CTC transcription of one utterance (repeats collapsed once, blanks removed)."""
     inputs = processor(audio, sampling_rate=SR, return_tensors="pt").to(model.device)
     inputs["input_features"] = inputs["input_features"].to(model.dtype)
-    with torch.autocast("cuda", dtype=torch.bfloat16):
+    with torch.autocast("cuda", dtype=AMP_DTYPE):
         ids = model(**inputs).logits[0].argmax(-1).tolist()
     keep = [t for i, t in enumerate(ids) if t != BLANK_ID and (i == 0 or t != ids[i - 1])]
     # group_tokens=False: we already collapsed repeats; the default would merge "on on" -> "on"
@@ -339,6 +366,11 @@ def main():
 
     cfg = yaml.safe_load(open("configs/model.yaml"))
     processor = AutoProcessor.from_pretrained(cfg["model_id"], revision=cfg["revision"])
+    set_precision(args.precision)
+    use_scaler = AMP_DTYPE == torch.float16
+    scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)   # no-op in bf16 mode
+    print(f"precision: {'fp16 (fp32 weights + GradScaler)' if use_scaler else 'bf16'} on "
+          f"{torch.cuda.get_device_name()}", flush=True)
     if args.lora_r > 0:
         model = load_model(cfg)
         wrapped = add_lora(model, r=args.lora_r, alpha=args.lora_alpha)
@@ -391,12 +423,14 @@ def main():
                             num_workers=args.workers, persistent_workers=False)
         for batch in loader:
             batch = {k: v.cuda(non_blocking=True) for k, v in batch.items()}
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            with torch.autocast("cuda", dtype=AMP_DTYPE):
                 loss = model(**batch).loss
             opt.zero_grad(set_to_none=True)
-            loss.backward()
+            scaler.scale(loss).backward()                 # fp16: loss x scale; bf16: unchanged
+            scaler.unscale_(opt)                          # back to true gradients before clipping
             torch.nn.utils.clip_grad_norm_(params, 1.0)
-            opt.step()
+            scaler.step(opt)                              # fp16: skips the step if a gradient is inf/nan
+            scaler.update()
             sched.step()
             step += 1
             if math.isfinite(loss.item()):

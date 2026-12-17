@@ -16,6 +16,7 @@ Usage (from the project root):
     python scripts/wer_from_cache.py data/cache/base/test --conds clean babble_5dB babble_0dB
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -57,6 +58,11 @@ def main():
     ap.add_argument("--save", default=None, help="write the table to this CSV")
     args = ap.parse_args()
 
+    if args.vs:   # caches made in different precisions (bf16 vs fp32) differ slightly even for the same model
+        dt = [json.load(open(Path(f) / "info.json")).get("dtype") for f in (args.cache, args.vs)]
+        if dt[0] != dt[1]:
+            print(f"WARNING: A was made in {dt[0]}, B in {dt[1]}; part of the difference is precision, "
+                  f"not the model. Re-cache A with the same --precision as B.\n")
     conds = args.conds or sorted(p.stem for p in Path(args.cache).glob("*.npz"))
     conds = (["clean"] if "clean" in conds else []) + [c for c in conds if c != "clean"]
     rows = []

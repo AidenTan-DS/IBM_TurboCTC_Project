@@ -58,6 +58,13 @@ LoRA, caches its dev output and saves the checkpoint + cache to Google Drive (Co
 notebook output (Kaggle). Use your own Hugging Face token as a secret named `HF_TOKEN`; never paste
 it into a cell.
 
+**Precision.** The free T4 / P100 GPUs have no bf16. The scripts detect this: `finetune.py` then
+trains in fp16 (fp32 weights + GradScaler; tested on the desktop: same learning curve as bf16,
+~7 GB at `--batch-sec 60`) and `cache_logprobs.py` runs in fp32. bf16 and fp32 caches of the same
+model differ by up to ~0.2 WER points, so compare a cloud LoRA cache only with a base cache made
+in the same precision (the notebook saves one, `base_dev_float32`); `wer_from_cache.py --vs` warns
+when the precisions differ.
+
 Training mixtures are set with `finetune.py --mix`, for example
 `clean=1` (control), `clean=0.2,music=0.8`, `clean=0.2,babble_en=0.8`, `clean=0.2,babble=0.8`.
 

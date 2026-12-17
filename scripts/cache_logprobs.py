@@ -55,7 +55,14 @@ ap.add_argument("--topk", type=int, default=128)
 ap.add_argument("--name", default="base", help="cache name, e.g. base or the LoRA run name")
 ap.add_argument("--ckpt", default=None, help="fine-tuned weights / LoRA adapters from finetune.py")
 ap.add_argument("--limit", type=int, default=None, help="only the first N utterances (quick test)")
+ap.add_argument("--precision", choices=["auto", "bf16", "fp32"], default="auto",
+                help="auto: bf16 (the model's own dtype) on GPUs that support it, fp32 on older GPUs "
+                     "(T4, P100) and CPU. Only compare caches made with the same precision "
+                     "(info.json records it; wer_from_cache.py --vs warns otherwise).")
 args = ap.parse_args()
+if args.precision == "auto":
+    gpu_bf16 = torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8
+    args.precision = "bf16" if gpu_bf16 else "fp32"
 
 manifest, clean_dir, noisy_root = SETS[args.set]
 out_dir = Path("data/cache") / args.name / args.set
@@ -63,7 +70,8 @@ out_dir.mkdir(parents=True, exist_ok=True)
 
 cfg = yaml.safe_load(open("configs/model.yaml"))
 processor = AutoProcessor.from_pretrained(cfg["model_id"], revision=cfg["revision"])
-model = AutoModelForCTC.from_pretrained(cfg["model_id"], revision=cfg["revision"], device_map="auto").eval()
+model = AutoModelForCTC.from_pretrained(cfg["model_id"], revision=cfg["revision"], device_map="auto",
+                                        dtype=torch.bfloat16 if args.precision == "bf16" else torch.float32).eval()
 if args.ckpt:
     sys.path.append(str(Path(__file__).resolve().parent))
     from finetune import load_finetuned
