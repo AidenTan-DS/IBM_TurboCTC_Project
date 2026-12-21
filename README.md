@@ -15,6 +15,61 @@ Greedy decoding, GigaSpeech test subset (500 utterances, 56 min, 114 episodes). 
 | Babble, English only | 11.22 / 15.13 |
 | Babble, multilingual | 11.59 / 16.30 |
 
+## Current status (before the break)
+
+1. **Baseline (RQ1).** Greedy decoding on the 500-utterance GigaSpeech test subset (250 podcast and 250 YouTube) under MUSAN noise, music and babble, plus white noise, at 10 and 5 dB (table above).
+2. **Babble is the worst case.** WER rises from 9.6% (clean) to 16.3% with multilingual babble at 5 dB; under multilingual babble the model sometimes switches language.
+3. **Beam search + LM makes every condition slightly worse.** Beam 32, LibriSpeech 3-gram, α = 0.5, β = 1.0. Details are in `notebooks/Beam_Search + LM.ipynb`, section 4; the WER values below are computed from its S/D/I counts.
+
+   | Condition (5 dB) | Greedy WER | Beam + LM WER | Change |
+   |---|---|---|---|
+   | Clean | 9.57 | 10.33 | +0.76 |
+   | MUSAN noise | 10.75 | 11.41 | +0.66 |
+   | Music | 10.75 | 11.62 | +0.87 |
+   | White | 12.92 | 13.32 | +0.40 |
+   | Babble, English | 15.10 | 16.46 | +1.36 |
+   | Babble, multilingual | 16.28 | 17.70 | +1.42 |
+
+4. **The increase comes from deletions** (notebook section 4.1).
+   - Substitutions and insertions go down slightly, but deletions rise in every condition: +92 on clean and +282 under multilingual babble.
+   - The LM breaks more utterances than it fixes (section 5). Under babble 5 dB it breaks 135 and fixes 41.
+5. **Words the acoustic model was confident about are dropped** (section 6).
+   - Example: "right" has a token probability of 0.94, but the LM removes it.
+   - The decoder scores each beam as
+
+     `score = log P_acoustic + α · log P_LM + β · (number of words) + unk_score_offset · (number of OOV words)`
+
+     with α = 0.5, β = 1.0 and `pyctcdecode`'s default `unk_score_offset` = −10.
+   - Every word outside the LM vocabulary gets a fixed −10 penalty, not scaled by α. Names, rare words and partial words the model is confident about are therefore pruned.
+
+## Next steps
+
+### LM (RQ2)
+
+1. **Check OOV (out-of-vocabulary) handling.** How many hypothesis words are not in the LibriSpeech vocabulary, and how much does `unk_score_offset` contribute to the deletions?
+2. **Sanity check.** Following the notebook, set α = 0, β = 0, `unk_score_offset` = 0 and beam = 1; the output should match greedy. It currently matches in 2,838 of 3,000 utterances, so the remaining 162 need to be explained first.
+3. **Tuning on dev.** Tune beam size, α, β and `unk_score_offset` on a dev set built from the GigaSpeech dev split, never on test.
+4. **In-domain LM.** Train a KenLM 4-gram on GigaSpeech training text (no overlap with test) and compare it with the LibriSpeech LM.
+5. **Confidence gating.** Apply the LM only to low-confidence utterances, to find when adding the LM helps.
+6. **N-best rescoring with Qwen.** Decode N-best lists without an LM, then rescore whole sentences with Qwen. This differs from beam search + LM, where the LM is applied during decoding.
+
+### Fine-tuning (RQ3)
+
+1. **Which method works best?** Compare LoRA on all layers, LoRA on the first 8 layers and LoRA on the last 8 layers, and full fine-tuning of selected top layers.
+   - **Training data:** GigaSpeech XS (10 hours, with human transcripts), mixed on the fly with noise from the MUSAN **train** pool (`split="train"`) at 0–10 dB SNR. The test pool is never used for training.
+   - **Checkpoint selection:** on the dev set.
+2. **Does a LoRA generalize to other noise conditions?** Train one LoRA per training mix and test every LoRA on every noise condition:
+
+   | Training mix | Clean | Noise | Music | White | Babble EN | Babble multi |
+   |---|---|---|---|---|---|---|
+   | 100% clean (control) | | | | | | |
+   | 20% clean + 80% music | | | | | | |
+   | 20% clean + 80% English babble | | | | | | |
+   | 20% clean + 80% multilingual babble | | | | | | |
+
+   Example question: does training on music also improve environmental (MUSAN) noise? The clean-only row separates noise robustness from simple adaptation to the GigaSpeech domain.
+3. **Test on unseen noise sources** as well (e.g., babble made from other GigaSpeech speakers), so that gains are not just from matching the training noise.
+
 ## Project layout
 
 ```
@@ -29,7 +84,10 @@ scripts/
   make_subset.py           download the 500 test wavs from GigaSpeech
   make_noisy.py            create noisy versions of the subset
   run_baseline.py          greedy decoding + WER/RTF -> results/baseline/
-notebooks/                 exploration
+notebooks/
+  01_explore_model.ipynb   load the model (pinned revision) and transcribe sample audio
+  02_explore_prob.ipynb    under babble, do English candidates keep a reasonable score? (Jeff's question)
+  Beam_Search + LM.ipynb   beam search + KenLM vs. greedy: WER, S/D/I, fixed/broken, dropped words
 results/baseline/          per-utterance .csv + .pra alignments + summary.csv
 data/                      NOT in git (audio; re-create with the steps below)
 ```
