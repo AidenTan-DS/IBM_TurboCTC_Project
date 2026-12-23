@@ -14,3 +14,10 @@ requests
 jiwer>=4
 matplotlib
 ipykernel
+# Beam search + KenLM decoding. pyctcdecode 0.5.0 pins numpy<2; if numpy 2.x is
+# already installed, use: uv pip install --no-deps pyctcdecode==0.5.0
+pyctcdecode==0.5.0
+pygtrie
+kenlm
+# Training a new KenLM also needs the lmplz program. The Python kenlm package
+# only loads ARPA files. Put lmplz on PATH or in tools/kenlm/bin/.

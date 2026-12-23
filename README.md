@@ -316,3 +316,16 @@ Outputs in `results/baseline/`:
 | `white` | generated Gaussian noise | |
 
 Each MUSAN source is split 50/50 into test/train file pools (seed 42), so test noise recordings are never used for training.
+
+## PyTorch versions by device
+
+These stacks are not interchangeable. Use one environment per device family.
+
+| Device | PyTorch stack | Load path | dtype |
+|---|---|---|---|
+| NVIDIA GPU | Locked baseline: `torch==2.14.1+cu130`. README setup also shows the CUDA wheel index `https://download.pytorch.org/whl/cu128`. | `device_map="auto"` selects `cuda:0` when CUDA is available, or `.to("cuda")`. | `bfloat16` is the usual NVIDIA choice |
+| CPU | CPU wheel, or the CUDA build falling back to CPU when CUDA is absent. The current Windows notebook run printed `device: cpu`. This machine’s `.venv` currently reports `torch 2.11.0+cu128` with `torch.cuda.is_available() == False`. | `.to("cpu")` | `float32` |
+
+`notebooks/02_domain_4gram_comp.ipynb` loads TurboCTC on CPU. A commented NVIDIA load cell is kept for CUDA machines. KenLM, `pyctcdecode`, noise mixing, and 4-gram training stay on CPU on every device.
+
+This TurboCTC stack cannot run on Intel Iris Xe or other DirectML-only GPUs such as **AMD Radeon Graphics** (including Radeon RX cards on Windows without a ROCm PyTorch build), **Qualcomm Adreno**, and Intel UHD Graphics. Granite Speech 5 TurboCTC needs `transformers>=5.16`, and that Transformers line needs a newer Torch than the published DirectML wheels (`torch==2.4.1`). Record the GPU model, `torch` version, and `transformers` version so a later rerun can tell a hardware limit from a package-stack limit.

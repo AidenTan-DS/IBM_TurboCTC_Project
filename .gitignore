@@ -7,6 +7,9 @@ __pycache__/
 data/
 outputs/
 
+# Local KenLM command-line tools (lmplz, build_binary)
+tools/
+
 # Local backups
 *_backup_*.py
 results/*_backup_*/
