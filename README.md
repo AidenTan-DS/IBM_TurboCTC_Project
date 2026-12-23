@@ -329,3 +329,22 @@ These stacks are not interchangeable. Use one environment per device family.
 `notebooks/02_domain_4gram_comp.ipynb` loads TurboCTC on CPU. A commented NVIDIA load cell is kept for CUDA machines. KenLM, `pyctcdecode`, noise mixing, and 4-gram training stay on CPU on every device.
 
 This TurboCTC stack cannot run on Intel Iris Xe or other DirectML-only GPUs such as **AMD Radeon Graphics** (including Radeon RX cards on Windows without a ROCm PyTorch build), **Qualcomm Adreno**, and Intel UHD Graphics. Granite Speech 5 TurboCTC needs `transformers>=5.16`, and that Transformers line needs a newer Torch than the published DirectML wheels (`torch==2.4.1`). Record the GPU model, `torch` version, and `transformers` version so a later rerun can tell a hardware limit from a package-stack limit.
+
+## Initial GigaSpeech 4-gram findings
+
+These numbers come from the latest CPU run of `notebooks/02_domain_4gram_comp.ipynb`. The run used `N_PER_SOURCE = 50`, frozen TurboCTC logits, and the untuned decoder settings `alpha=0.5`, `beta=1.0`, beam 32. Coverage was 20 utterances for `clean`, `noise_5dB`, `music_5dB`, and `babble_5dB`, and 100 utterances for `white_5dB` and `babble_en_5dB` (280 total). The four 20-utterance conditions are capped by the current `results/baseline/` CSV row counts.
+
+| Condition | Utts | Words | Greedy | Libri 3-gram | Giga 4-gram |
+|---|---|---|---|---|---|
+| clean | 20 | 444 | 7.21 | 6.98 | 7.21 |
+| noise_5dB | 20 | 444 | 8.78 | 8.56 | 8.56 |
+| music_5dB | 20 | 444 | 7.66 | 8.33 | 8.11 |
+| white_5dB | 100 | 1928 | 9.08 | 9.54 | 9.28 |
+| babble_en_5dB | 100 | 1928 | 11.36 | 11.77 | 11.26 |
+| babble_5dB | 20 | 444 | 9.23 | 9.68 | 9.91 |
+
+1. **GigaSpeech 4-gram vs greedy is mixed.** WER improved on `noise_5dB` (8.78 → 8.56) and `babble_en_5dB` (11.36 → 11.26), tied on clean (7.21), and worsened on music (7.66 → 8.11), white (9.08 → 9.28), and multilingual babble (9.23 → 9.91).
+2. **GigaSpeech beats LibriSpeech on the noisier in-domain rows, not everywhere.** The 4-gram is better on music (8.11 vs 8.33), white (9.28 vs 9.54), and English babble (11.26 vs 11.77); tied on `noise_5dB`; worse on clean (7.21 vs 6.98) and `babble_5dB` (9.91 vs 9.68).
+3. **The extra errors are mostly deletions.** Versus greedy, the 4-gram cuts substitutions in 5 of 6 conditions, but deletions rise on white (+10), English babble (+17), and multilingual babble (+5). LibriSpeech shows the same deletion pattern, often more strongly.
+4. **The 4-gram breaks more utterances than it fixes.** Across 280 clips it broke 37, fixed 28, and left 215 unchanged. On `babble_5dB` it broke 3 and fixed 0.
+5. **These numbers are still a partial, untuned test run.** Four conditions are capped at 20 baseline rows, `beam1` matched greedy on only 275 of 280 utterances, and alpha/beta were not tuned on dev.
