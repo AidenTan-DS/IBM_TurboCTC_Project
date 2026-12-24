@@ -1,0 +1,7 @@
+cond,sentences,different,tie,beam_search,label_cleanup,both,wer_team_greedy,wer_greedy,wer_beam1,same_as_team
+clean,500,4,4,0,0,0,9.6,9.56,9.55,491
+noise_5dB,500,6,6,0,0,0,10.77,10.73,10.73,485
+music_5dB,500,3,3,0,0,0,10.77,10.74,10.76,484
+white_5dB,500,3,3,0,0,0,12.94,12.99,12.98,481
+babble_en_5dB,500,7,7,0,0,0,15.13,15.11,15.11,475
+babble_5dB,500,3,3,0,0,0,16.3,16.27,16.25,475

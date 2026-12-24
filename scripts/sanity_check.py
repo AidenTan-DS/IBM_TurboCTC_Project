@@ -7,13 +7,16 @@ It should. For every sentence where it does not, this script says which part is 
     both           both of the above
     tie            two tokens had exactly the same score in some frame, so either choice is valid
 
-Needs only the clean test audio (no MUSAN, no language model). Works on CUDA, Apple GPU or CPU.
+No language model needed. Works on CUDA, Apple GPU or CPU.
+Clean audio: data/giga_test_subset/. Noisy audio: data/noisy/<condition>/ (made by make_noisy.py).
 
 Usage (from the project root):
-    .venv/bin/python scripts/sanity_check.py --limit 10    # quick test: 10 sentences per source
-    .venv/bin/python scripts/sanity_check.py               # all 500 sentences
+    .venv/bin/python scripts/sanity_check.py --limit 10                       # quick test, clean
+    .venv/bin/python scripts/sanity_check.py                                  # all 500, clean
+    .venv/bin/python scripts/sanity_check.py --conds noise_5dB music_5dB      # other conditions
+    .venv/bin/python scripts/sanity_check.py --conds all5dB                   # clean + the 5 noise conditions at 5 dB
 
-Output: outputs/sanity_check_fixed_clean.csv
+Output: outputs/sanity_check_fixed_<condition>.csv for each condition, and outputs/sanity_check_summary.csv
 """
 import argparse
 import sys
@@ -36,7 +39,10 @@ from src.normalize import normalize_hyp
 BLANK = 0
 ap = argparse.ArgumentParser()
 ap.add_argument("--limit", type=int, default=None, help="only the first N sentences per source")
+ap.add_argument("--conds", nargs="+", default=["clean"], help="conditions, or all5dB")
 args = ap.parse_args()
+ALL5 = ["clean", "noise_5dB", "music_5dB", "white_5dB", "babble_en_5dB", "babble_5dB"]
+CONDS = ALL5 if args.conds == ["all5dB"] else args.conds
 
 # ---- 1. Model ----
 cfg = yaml.safe_load(open(ROOT / "configs/model.yaml"))
@@ -72,44 +78,56 @@ def log_probs(path):
         return model(**x).logits[0].float().log_softmax(-1).cpu().numpy()
 
 
-# ---- 4. Run ----
-base = pd.read_csv(ROOT / "results/baseline/clean.csv", keep_default_na=False)
-if args.limit:
-    base = base.groupby("source").head(args.limit)
+# ---- 4. Run one condition ----
+def run(cond):
+    base = pd.read_csv(ROOT / f"results/baseline/{cond}.csv", keep_default_na=False)
+    if args.limit:
+        base = base.groupby("source").head(args.limit)
+    audio_dir = ROOT / ("data/giga_test_subset" if cond == "clean" else f"data/noisy/{cond}")
+    rows = []
+    for n, r in enumerate(base.itertuples(), 1):
+        lp = log_probs(audio_dir / f"{r.segment_id}.wav")
+        m = labels.merge(lp)
+        top2 = np.sort(lp, axis=-1)[:, -2:]
+        tie = bool((top2[:, 0] == top2[:, 1]).any())          # two tokens with exactly the same score
+        g = normalize_hyp(greedy(lp))
+        p = normalize_hyp(labels.greedy(m))
+        b = normalize_hyp(decoder.decode(m, beam_width=1))
+        cause = {(False, False): "", (True, False): "beam_search",
+                 (False, True): "label_cleanup", (True, True): "both"}[(b != p, p != g)]
+        if b == g:
+            cause = ""
+        elif tie:
+            cause = "tie"
+        rows.append({"cond": cond, "segment_id": r.segment_id, "source": r.source, "cause": cause, "has_tie": tie,
+                     "ref": r.ref_norm, "greedy": g, "plain_beam1": p, "beam1": b, "team_greedy": r.hyp_norm})
+        if n % 50 == 0 or n == len(base):
+            print(f"  {cond}: {n}/{len(base)}", flush=True)
+    res = pd.DataFrame(rows)
+    res.to_csv(OUT / f"sanity_check_fixed_{cond}.csv", index=False)
 
-rows = []
-for n, r in enumerate(base.itertuples(), 1):
-    lp = log_probs(ROOT / f"data/giga_test_subset/{r.segment_id}.wav")
-    m = labels.merge(lp)
-    top2 = np.sort(lp, axis=-1)[:, -2:]
-    tie = bool((top2[:, 0] == top2[:, 1]).any())          # two tokens with exactly the same score
-    g = normalize_hyp(greedy(lp))
-    p = normalize_hyp(labels.greedy(m))
-    b = normalize_hyp(decoder.decode(m, beam_width=1))
-    cause = {(False, False): "", (True, False): "beam_search",
-             (False, True): "label_cleanup", (True, True): "both"}[(b != p, p != g)]
-    if b == g:
-        cause = ""
-    elif tie:
-        cause = "tie"
-    rows.append({"segment_id": r.segment_id, "source": r.source, "cause": cause, "has_tie": tie, "ref": r.ref_norm,
-                 "greedy": g, "plain_beam1": p, "beam1": b, "team_greedy": r.hyp_norm})
-    if n % 50 == 0 or n == len(base):
-        print(f"{n}/{len(base)}", flush=True)
+    bad = res[res.cause != ""]
+    wer = {s: round(100 * jiwer.wer(list(res.ref), list(res[s])), 2) for s in ["team_greedy", "greedy", "beam1"]}
+    print(f"\n===== {cond} =====")
+    print(f"sentences: {len(res)} | beam1 == greedy: {len(res) - len(bad)} | different: {len(bad)}")
+    print("cause of the differences:", bad.cause.value_counts().to_dict())
+    print("WER team_greedy / greedy / beam1:", wer)
+    print(f"same text as the team's GPU run: {(res.greedy == res.team_greedy).sum()} of {len(res)}")
+    for r in bad[bad.cause != "tie"].head(5).itertuples():
+        print(f"  [{r.cause}] {r.segment_id}\n    greedy: {r.greedy}\n    beam1 : {r.beam1}")
+    return {"cond": cond, "sentences": len(res), "different": len(bad),
+            **{c: int((bad.cause == c).sum()) for c in ["tie", "beam_search", "label_cleanup", "both"]},
+            **{f"wer_{k}": v for k, v in wer.items()},
+            "same_as_team": int((res.greedy == res.team_greedy).sum())}
 
-# ---- 5. Report ----
-res = pd.DataFrame(rows)
-out = ROOT / "outputs"
-out.mkdir(exist_ok=True)
-res.to_csv(out / "sanity_check_fixed_clean.csv", index=False)
 
-bad = res[res.cause != ""]
-print("\n===== RESULT =====")
-print(f"sentences: {len(res)} | beam1 == greedy: {len(res) - len(bad)} | different: {len(bad)}")
-print("cause of the differences:", bad.cause.value_counts().to_dict())
-for s in ["team_greedy", "greedy", "plain_beam1", "beam1"]:
-    print(f"WER {s:12s} {100 * jiwer.wer(list(res.ref), list(res[s])):.2f}%")
-print(f"same text as the team's GPU run: {(res.greedy == res.team_greedy).sum()} of {len(res)}")
-for r in bad.head(15).itertuples():
-    print(f"\n[{r.cause}] {r.segment_id}\n  greedy: {r.greedy}\n  beam1 : {r.beam1}")
-print("\nsaved: outputs/sanity_check_fixed_clean.csv")
+OUT = ROOT / "outputs"
+OUT.mkdir(exist_ok=True)
+missing = [c for c in CONDS if c != "clean" and not (ROOT / f"data/noisy/{c}").is_dir()]
+if missing:
+    sys.exit(f"missing audio folders: {missing}. Create them with scripts/make_noisy.py first.")
+summary = pd.DataFrame([run(c) for c in CONDS])
+summary.to_csv(OUT / "sanity_check_summary.csv", index=False)
+print("\n===== SUMMARY =====")
+print(summary.to_string(index=False))
+print("\nsaved: outputs/sanity_check_fixed_<condition>.csv and outputs/sanity_check_summary.csv")
